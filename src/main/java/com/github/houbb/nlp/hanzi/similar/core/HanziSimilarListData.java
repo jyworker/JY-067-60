@@ -1,6 +1,5 @@
 package com.github.houbb.nlp.hanzi.similar.core;
 
-import com.github.houbb.heaven.util.guava.Guavas;
 import com.github.houbb.heaven.util.io.StreamUtil;
 import com.github.houbb.heaven.util.lang.StringUtil;
 import com.github.houbb.heaven.util.util.MapUtil;
@@ -8,6 +7,7 @@ import com.github.houbb.nlp.hanzi.similar.api.IHanziSimilarListData;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 实现
@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public class HanziSimilarListData implements IHanziSimilarListData {
 
-    private static volatile Map<String, List<String>> map = Guavas.newHashMap();
+    private static volatile Map<String, List<String>> map;
 
 
     @Override
@@ -33,16 +33,17 @@ public class HanziSimilarListData implements IHanziSimilarListData {
             return;
         }
 
-        synchronized (map) {
+        synchronized (HanziSimilarListData.class) {
             if(MapUtil.isEmpty(map)) {
                 List<String> lines = StreamUtil.readAllLines("/hanzi_similar_list.txt");
+                Map<String, List<String>> tempMap = new ConcurrentHashMap<>(lines.size());
 
                 for(String line : lines) {
                     String[] words = line.split(" ");
-                    // 后面的100个相近词
                     List<String> list = StringUtil.toCharStringList(words[1]);
-                    map.put(words[0], list);
+                    tempMap.put(words[0], list);
                 }
+                map = tempMap;
             }
         }
     }
